@@ -71,9 +71,12 @@ if file:
 
     st.subheader("🚨 Suspicious IPs")
     if len(suspicious_ips) > 0:
-        st.dataframe(suspicious_ips.reset_index().rename(
-            columns={"index": "ip", "ip": "event_count", "count": "event_count"}
-        ))
+        suspicious_df = suspicious_ips.reset_index()
+        # reset_index() always yields exactly two columns in order --
+        # naming them positionally avoids pandas-version differences
+        # (older pandas: ["index", "ip"], newer pandas: ["ip", "count"]).
+        suspicious_df.columns = ["ip", "event_count"]
+        st.dataframe(suspicious_df)
     else:
         st.success("No highly active IPs detected.")
 
