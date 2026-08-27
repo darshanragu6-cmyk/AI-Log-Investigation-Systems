@@ -183,6 +183,17 @@ st.markdown(
     /* ---- dataframes ---- */
     div[data-testid="stDataFrame"] { border: 1px solid var(--panel-edge); }
 
+    /* ---- text inputs (e.g. Groq API key field) ---- */
+    section[data-testid="stSidebar"] input[type="password"],
+    section[data-testid="stSidebar"] input[type="text"] {
+        background: rgba(5,7,13,0.85); border: 1px solid var(--panel-edge);
+        color: var(--text); font-family: 'Share Tech Mono', monospace;
+    }
+    section[data-testid="stSidebar"] input[type="password"]:focus,
+    section[data-testid="stSidebar"] input[type="text"]:focus {
+        border-color: var(--cyan); box-shadow: 0 0 8px rgba(0,229,255,0.35);
+    }
+
     /* ---- buttons ---- */
     .stButton button {
         font-family: 'Orbitron', sans-serif; font-size: 0.78rem; text-transform: uppercase;
@@ -231,6 +242,25 @@ with st.sidebar:
         st.success("Groq LLM module available")
     else:
         st.warning("Groq module not installed — LLM explanation disabled")
+
+    st.divider()
+    st.header("🔑 Groq API Key")
+    groq_key_input = st.text_input(
+        "Groq API Key",
+        type="password",
+        placeholder="gsk_...",
+        label_visibility="collapsed",
+        help=(
+            "Paste your own Groq API key to use the LLM explanation feature. "
+            "Get one free at console.groq.com/keys. Your key is only kept for "
+            "this session and is never written to disk or logged."
+        ),
+        key="groq_api_key_input",
+    )
+    if groq_key_input:
+        st.caption("✅ Using the key entered above for this session.")
+    else:
+        st.caption("No key entered — will fall back to the app's GROQ_API_KEY secret, if set.")
 
 if not file:
     st.info("👈 Upload a CSV from the sidebar to begin. It needs at least these columns: **ip, user, event_type**")
@@ -396,7 +426,9 @@ with tab_investigation:
                 "works. Add `groq` to requirements.txt to enable it."
             )
         elif st.button("✨ Explain this incident with LLM", type="primary"):
-            api_key = os.environ.get("GROQ_API_KEY")
+            # Priority: key typed into the sidebar this session > GROQ_API_KEY
+            # secret (Streamlit Cloud) / env var (local). Never persisted to disk.
+            api_key = st.session_state.get("groq_api_key_input") or os.environ.get("GROQ_API_KEY")
 
             prompt = f"""You are a security analyst assistant. Explain this
 SSH honeypot incident in 3-4 simple sentences and give a risk verdict
@@ -409,8 +441,9 @@ Relevant background knowledge: {knowledge}
 
             if not api_key:
                 st.error(
-                    "No GROQ_API_KEY set. On Streamlit Cloud, add it under "
-                    "your app's Settings -> Secrets as:\n"
+                    "No Groq API key available. Either paste one into the "
+                    "**Groq API Key** field in the sidebar, or — on Streamlit "
+                    "Cloud — add it under your app's Settings → Secrets as:\n"
                     'GROQ_API_KEY = "gsk_..."\n'
                     "Showing the prompt instead:"
                 )
