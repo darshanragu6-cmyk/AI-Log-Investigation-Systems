@@ -277,10 +277,11 @@ tab_overview, tab_ml, tab_investigation, tab_raw = st.tabs(
 with tab_overview:
     st.markdown('<div class="section-title">Suspicious IP Activity</div>', unsafe_allow_html=True)
     if len(suspicious_ips) > 0:
+        suspicious_df = (
+            suspicious_ips.rename_axis("ip").reset_index(name="event_count")
+        )
         st.dataframe(
-            suspicious_ips.reset_index().rename(
-                columns={"index": "ip", "ip": "event_count", "count": "event_count"}
-            ),
+            suspicious_df,
             use_container_width=True,
             hide_index=True,
         )
